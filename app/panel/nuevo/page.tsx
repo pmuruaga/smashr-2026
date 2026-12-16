@@ -7,6 +7,7 @@ import MatchPlayers, { emptySlots, slotReady, slotToPlayer, type Slots } from '@
 import { PRESETS, presetRules, describeCfg, type MatchRules } from '@/lib/scoring/engine';
 import { slugify, type Team } from '@/lib/model';
 import { toast, errMsg } from '@/lib/toast';
+import { joinSched, todayISO } from '@/lib/schedule';
 
 const ROUNDS = ['Fase de grupos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final', 'Fecha de liga', 'Amistoso / exhibición'];
 
@@ -19,12 +20,14 @@ export default function NuevoPartido() {
   const [court, setCourt] = useState('Cancha 1');
   const [round, setRound] = useState('Final');
   const [cat, setCat] = useState('');
+  const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [slots, setSlots] = useState<Slots>(emptySlots);
   const [preset, setPreset] = useState('oro');
   const [cfg, setCfg] = useState<MatchRules>(presetRules('oro'));
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { setDate(d => d || todayISO()); }, []); // en el navegador: el día local del organizador
   useEffect(() => {
     fetchOrgMatches(org.id).then(ms => {
       setEvents([...new Set(ms.map(m => m.event))]); setCourts([...new Set(ms.map(m => m.court))]);
@@ -43,7 +46,7 @@ export default function NuevoPartido() {
     setBusy(true);
     try {
       const teams = slots.map(t => ({ players: t.map(slotToPlayer) })) as unknown as [Team, Team];
-      const m = await createMatch(org.id, { event: event.trim(), court: court.trim(), round, cat: cat.trim(), scheduledAt: time.trim(), teams, presetKey: preset, cfg });
+      const m = await createMatch(org.id, { event: event.trim(), court: court.trim(), round, cat: cat.trim(), scheduledAt: joinSched(date, time), teams, presetKey: preset, cfg });
       toast('Partido creado');
       router.push(go ? `/panel/partido/${m.id}` : '/panel');
     } catch (e) { toast(errMsg(e)); setBusy(false); }
@@ -61,7 +64,8 @@ export default function NuevoPartido() {
         <div className="row">
           <label className="field" htmlFor="round">Instancia<select id="round" value={round} onChange={e => setRound(e.target.value)}>{ROUNDS.map(r => <option key={r}>{r}</option>)}</select></label>
           <label className="field" htmlFor="cat">Categoría<input id="cat" value={cat} onChange={e => setCat(e.target.value)} placeholder="Femenino · 6ta" /></label>
-          <label className="field" htmlFor="time">Horario (opcional)<input id="time" value={time} onChange={e => setTime(e.target.value)} placeholder="21:30" /></label>
+          <label className="field" htmlFor="date">Día<input id="date" type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+          <label className="field" htmlFor="time">Hora (opcional)<input id="time" value={time} onChange={e => setTime(e.target.value)} placeholder="21:30" /></label>
         </div>
         <datalist id="eventList">{events.map(v => <option key={v} value={v} />)}</datalist>
         <datalist id="courtList">{courts.map(v => <option key={v} value={v} />)}</datalist>
