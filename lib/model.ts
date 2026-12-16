@@ -8,7 +8,9 @@ export interface Player {
 }
 export interface Team { players: [Player, Player] }
 export type TossFace = 'paleta' | 'pelota';
-export interface Display { scene: SceneKey; timerEndsAt: number | null; timerSec: number | null; bioTeam: number; since: number; toss?: { result: TossFace; at: number } | null }
+export interface Display { scene: SceneKey; timerEndsAt: number | null; timerSec: number | null; bioTeam: number; since: number; toss?: { result: TossFace; at: number } | null;
+  /** Archivado (solo partidos finalizados). Se guarda dentro de matches.display para no tocar el esquema. */
+  archivedAt?: number | null }
 export interface H2H { a: number; b: number; meet: { ev: string; sa: number[]; sb: number[]; w: number }[] }
 export type MatchStatus = 'scheduled' | 'live' | 'finished';
 
@@ -47,6 +49,7 @@ export const SCENES: Record<SceneKey, { label: string; hint: string; timer?: boo
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 export const up = (s: unknown) => esc(String(s ?? '').toUpperCase());
 export const slugify = (s: string) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const isArchived = (m: Pick<Match, 'status' | 'display'>) => m.status === 'finished' && !!m.display.archivedAt;
 export const teamName = (m: Pick<Match, 'teams'>, i: number) => m.teams[i].players.map(p => p.last).join(' / ');
 const svgUri = (s: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 

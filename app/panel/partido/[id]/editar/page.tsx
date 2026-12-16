@@ -9,6 +9,7 @@ import { fetchOrgPlayersByIds } from '@/lib/players';
 import { PRESETS, presetRules, describeCfg, type MatchRules } from '@/lib/scoring/engine';
 import { slugify, type Match, type Team } from '@/lib/model';
 import { toast, errMsg } from '@/lib/toast';
+import { joinSched, parseSched } from '@/lib/schedule';
 
 const ROUNDS = ['Fase de grupos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final', 'Fecha de liga', 'Amistoso / exhibición'];
 /* Editar un partido que todavía no empezó (estado Programado). Misma carga que Nuevo partido. */
@@ -23,6 +24,7 @@ export default function EditarPartido({ params }: { params: Promise<{ id: string
   const [court, setCourt] = useState('Cancha 1');
   const [round, setRound] = useState('Final');
   const [cat, setCat] = useState('');
+  const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [slots, setSlots] = useState<Slots>(emptySlots);
   const [slotsReady, setSlotsReady] = useState(false);
@@ -37,7 +39,7 @@ export default function EditarPartido({ params }: { params: Promise<{ id: string
     fetchMatch(id).then(m => {
       if (!m || m.orgId !== org.id) { setOrig(null); return; }
       setOrig(m);
-      setEvent(m.event); setCourt(m.court); setRound(m.round); setCat(m.cat); setTime(m.scheduledAt);
+      setEvent(m.event); setCourt(m.court); setRound(m.round); setCat(m.cat); { const sc = parseSched(m.scheduledAt); setDate(sc.date || ''); setTime(sc.time); }
       setPreset(m.presetKey in PRESETS ? m.presetKey : 'custom'); setCfg(m.cfg);
     }).catch(() => setOrig(null));
   }, [org.id, id]);
@@ -63,7 +65,7 @@ export default function EditarPartido({ params }: { params: Promise<{ id: string
     setBusy(true);
     try {
       const teams = slots.map(t => ({ players: t.map(slotToPlayer) })) as unknown as [Team, Team];
-      await updateScheduledMatch(orig, { event: event.trim(), court: court.trim(), round, cat: cat.trim(), scheduledAt: time.trim(), teams, presetKey: preset, cfg });
+      await updateScheduledMatch(orig, { event: event.trim(), court: court.trim(), round, cat: cat.trim(), scheduledAt: joinSched(date, time), teams, presetKey: preset, cfg });
       toast('Partido actualizado');
       router.push('/panel');
     } catch (e) { toast(errMsg(e)); setBusy(false); }
@@ -85,7 +87,8 @@ export default function EditarPartido({ params }: { params: Promise<{ id: string
         <div className="row">
           <label className="field" htmlFor="round">Instancia<select id="round" value={round} onChange={e => setRound(e.target.value)}>{(ROUNDS.includes(round) ? ROUNDS : [round, ...ROUNDS]).map(r => <option key={r}>{r}</option>)}</select></label>
           <label className="field" htmlFor="cat">Categoría<input id="cat" value={cat} onChange={e => setCat(e.target.value)} placeholder="Femenino · 6ta" /></label>
-          <label className="field" htmlFor="time">Horario (opcional)<input id="time" value={time} onChange={e => setTime(e.target.value)} placeholder="21:30" /></label>
+          <label className="field" htmlFor="date">Día<input id="date" type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+          <label className="field" htmlFor="time">Hora (opcional)<input id="time" value={time} onChange={e => setTime(e.target.value)} placeholder="21:30" /></label>
         </div>
         <datalist id="eventList">{events.map(v => <option key={v} value={v} />)}</datalist>
         <datalist id="courtList">{courts.map(v => <option key={v} value={v} />)}</datalist>
