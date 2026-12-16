@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useOrg } from '@/components/OrgProvider';
 import { StatusPill, scoreLine, site, boardPath, matchBoardPath, copy } from '@/components/ui';
-import { fetchOrgMatches, watchOrg, deleteMatch } from '@/lib/data';
-import { teamName, SCENES, type Match } from '@/lib/model';
+import { fetchOrgMatches, watchOrg, deleteMatch, setArchived } from '@/lib/data';
+import { teamName, isArchived, SCENES, type Match } from '@/lib/model';
+import { schedKey } from '@/lib/schedule';
 import { pointLabels } from '@/lib/scoring/engine';
 import { timerLeft, fmtTimer } from '@/lib/stage/scenes';
 import { toast, errMsg } from '@/lib/toast';
@@ -21,6 +22,10 @@ export default function PartidosPage() {
   async function del(m: Match) {
     if (confirmDel !== m.id) { setConfirmDel(m.id); setTimeout(() => setConfirmDel(c => (c === m.id ? null : c)), 4000); return; }
     try { await deleteMatch(m.id); toast('Partido eliminado'); load(); } catch (e) { toast(errMsg(e)); }
+  }
+
+  async function archive(m: Match, on: boolean) {
+    try { await setArchived(m, on); toast(on ? 'Partido archivado' : 'Partido devuelto a Finalizados'); load(); } catch (e) { toast(errMsg(e)); }
   }
 
   const card = (m: Match) => {
@@ -43,6 +48,7 @@ export default function PartidosPage() {
           <a className="btn sm" href={matchBoardPath(m)} target="_blank" rel="noopener">Abrir tablero ↗</a>
           <button className="btn sm" type="button" onClick={() => copy(site() + boardPath(org.slug, m), toast)}>Copiar link de la cancha</button>
           {m.status === 'scheduled' && <Link className="btn sm" href={`/panel/partido/${m.id}/editar`}>Editar</Link>}
+          {m.status === 'finished' && <button className="btn sm" type="button" onClick={() => archive(m, !isArchived(m))}>{isArchived(m) ? 'Desarchivar' : 'Archivar'}</button>}
           {m.status !== 'live' && <button className="btn sm danger" type="button" onClick={() => del(m)}>{confirmDel === m.id ? '¿Seguro? Tocá de nuevo' : 'Eliminar'}</button>}
         </div>
       </article>
@@ -66,8 +72,19 @@ export default function PartidosPage() {
       </div>
       {list === null ? <p className="hint">Cargando partidos…</p> : <>
         {sec('En juego', list.filter(m => m.status === 'live'), 'No hay partidos en juego.')}
-        {sec('Programados', list.filter(m => m.status === 'scheduled'), 'No hay partidos programados. Creá uno con “Nuevo partido”.')}
-        {sec('Finalizados', list.filter(m => m.status === 'finished'), 'Todavía no terminó ningún partido.')}
+        {sec('Programados', list.filter(m => m.status === 'scheduled').sort((a, b) => schedKey(a.scheduledAt).localeCompare(schedKey(b.scheduledAt))), 'No hay partidos programados. Creá uno con “Nuevo partido”.')}
+        {sec('Finalizados', list.filter(m => m.status === 'finished' && !isArchived(m)), 'Todavía no terminó ningún partido.')}
+        {(() => {
+          const arch = list.filter(isArchived);
+          return (
+            <section className="card">
+              <details>
+                <summary><h2 className="section-t" style={{ display: 'inline-flex' }}>Archivados <span className="n">{arch.length}</span></h2></summary>
+                <div className="mlist" style={{ marginTop: 12 }}>{arch.length ? arch.map(card) : <p className="empty">Todavía no archivaste partidos. En Finalizados, tocá “Archivar” para guardarlos acá.</p>}</div>
+              </details>
+            </section>
+          );
+        })()}
       </>}
     </main>
   );

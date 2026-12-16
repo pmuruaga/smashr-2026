@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchOrgBySlug, fetchOrgMatches, watchOrg } from '@/lib/data';
 import { pointLabels, currentServer } from '@/lib/scoring/engine';
 import { teamName, FONT_PRESETS, type Match, type Org } from '@/lib/model';
+import { dayLabel, effectiveDate, schedKey, schedLabel, todayISO } from '@/lib/schedule';
 
 const isToday = (ms: number | null | undefined) => {
   if (!ms) return false;
@@ -19,7 +20,7 @@ export function Mini({ m }: { m: Match }) {
     <a className={`day-card ${m.status}`} href={`/t/${m.id}`}>
       <div className="day-top">
         <span className="day-court">{m.court}</span>
-        {live ? <span className="day-live">En vivo</span> : m.status === 'finished' ? <span className="day-done">Final</span> : <span className="day-sched">{m.scheduledAt ? m.scheduledAt + ' hs' : 'Programado'}</span>}
+        {live ? <span className="day-live">En vivo</span> : m.status === 'finished' ? <span className="day-done">Final</span> : <span className="day-sched">{schedLabel(m.scheduledAt) || 'Programado'}</span>}
       </div>
       <div className="day-score" style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${n},34px) ${live ? '52px' : '0px'}` }}>
         {[0, 1].map(k => (
@@ -58,7 +59,12 @@ export default function DayBoard({ orgSlug }: { orgSlug: string }) {
 
   const live = list.filter(m => m.status === 'live');
   const done = list.filter(m => m.status === 'finished' && isToday(m.state.endedAt));
-  const next = list.filter(m => m.status === 'scheduled');
+  // próximos: por fecha y hora; los de hoy (o sin fecha) primero y después uno bloque por día
+  const today = todayISO();
+  const next = list.filter(m => m.status === 'scheduled').sort((a, b) => schedKey(a.scheduledAt, today).localeCompare(schedKey(b.scheduledAt, today)));
+  const nextToday = next.filter(m => effectiveDate(m.scheduledAt, today) === today);
+  const nextDays = [...new Set(next.map(m => effectiveDate(m.scheduledAt, today)).filter(d => d !== today))]
+    .map(d => ({ d, items: next.filter(m => effectiveDate(m.scheduledAt, today) === d) }));
   const f = FONT_PRESETS[org.brand.font] || FONT_PRESETS.broadcast;
   const vars = { ['--accent' as string]: org.brand.accent, ['--display' as string]: f.display, ['--ital' as string]: f.italic ? 'italic' : 'normal' } as React.CSSProperties;
   const sec = (t: string, items: Match[]) => items.length ? (
@@ -73,7 +79,8 @@ export default function DayBoard({ orgSlug }: { orgSlug: string }) {
       </header>
       {sec('En juego', live)}
       {sec('Terminados hoy', done)}
-      {sec('Próximos', next)}
+      {sec('Próximos', nextToday)}
+      {nextDays.map(g => <div key={g.d}>{sec(dayLabel(g.d), g.items)}</div>)}
       {!live.length && !done.length && !next.length && <p className="day-empty">Todavía no hay partidos hoy.</p>}
       <p className="day-foot">Se actualiza solo · Tocá un partido para ver su tablero</p>
     </main>

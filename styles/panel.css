@@ -165,3 +165,8 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .pf-more{display:grid;gap:10px;margin-top:8px}
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:13px;flex-wrap:wrap}
 .plist.loading{opacity:.55;transition:opacity .15s}
+/* Compartir resultado (mesa de control, partido terminado) */
+.share-result{display:grid;gap:8px;justify-items:start;padding:14px;margin-bottom:6px;border:1px solid color-mix(in oklab,var(--accent) 50%,transparent);border-radius:10px;background:color-mix(in oklab,var(--accent) 10%,transparent)}
+.btn.share-hl{font-size:18px;padding:14px 22px;box-shadow:0 0 0 0 color-mix(in oklab,var(--accent) 60%,transparent);animation:share-pulse 2s ease-out 3}
+@keyframes share-pulse{to{box-shadow:0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.btn.share-hl{animation:none}}

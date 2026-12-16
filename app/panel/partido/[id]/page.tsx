@@ -9,6 +9,7 @@ import { pointLabels, statusBadges, describeCfg, currentServer } from '@/lib/sco
 import { timerLeft, fmtTimer } from '@/lib/stage/scenes';
 import { SCENES, teamName, type Match, type SceneKey } from '@/lib/model';
 import { toast, errMsg } from '@/lib/toast';
+import { shareResult, canShareFiles } from '@/lib/shareImage';
 
 const WARM = [3, 5, 7, 10], BRK = [60, 90, 120];
 
@@ -23,6 +24,9 @@ export default function Puntuacion({ params }: { params: Promise<{ id: string }>
   const mRef = useRef<Match | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  const [sharing, setSharing] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(canShareFiles()); }, []);
 
   useEffect(() => { mRef.current = m ?? null; }, [m]);
   useEffect(() => {
@@ -95,6 +99,13 @@ export default function Puntuacion({ params }: { params: Promise<{ id: string }>
     );
   };
   const link = site() + boardPath(org.slug, m);
+  async function doShare(mode: 'download' | 'share') {
+    if (!m) return;
+    setSharing(true);
+    try { const r = await shareResult(m, org, mode); if (r === 'downloaded') toast('Imagen descargada'); }
+    catch (e) { toast('No se pudo generar la imagen: ' + errMsg(e)); }
+    finally { setSharing(false); }
+  }
 
   return (
     <main className="page">
@@ -146,6 +157,15 @@ export default function Puntuacion({ params }: { params: Promise<{ id: string }>
           </section>
           <section className="card">
             <h2>Compartir</h2>
+            {st.finished && (
+              <div className="share-result">
+                <button className="btn primary share-hl" type="button" disabled={sharing} onClick={() => doShare('download')}>
+                  {sharing ? 'Generando imagen…' : '📸 Compartir Resultado'}
+                </button>
+                {canShare && <button className="btn sm" type="button" disabled={sharing} onClick={() => doShare('share')}>Enviar por WhatsApp / redes…</button>}
+                <p className="hint">Descarga una imagen con el resultado final para mandar por WhatsApp o subir a redes.</p>
+              </div>
+            )}
             <p className="hint">Link de la cancha para la Smart TV y el público (QR): muestra siempre el partido en juego de esa cancha y pasa solo al siguiente.</p>
             <div className="copy">{link}</div>
             <div className="row">

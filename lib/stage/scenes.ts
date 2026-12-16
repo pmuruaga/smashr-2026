@@ -5,6 +5,7 @@
    ===================================================================== */
 import { pointLabels, statusBadges, describeCfg, fmtDur, type MatchState } from '@/lib/scoring/engine';
 import { esc, up, teamName, type Match, type Org, type Brand, type Player, type Display, type H2H, type SceneKey } from '@/lib/model';
+import { schedLabel } from '@/lib/schedule';
 
 export interface Ctx { m: Match; org: Org; rot: number; next: Match | null }
 const cssUrl = (u: string | null) => String(u ?? '').replace(/['"\\()\s]/g, c => encodeURIComponent(c));
@@ -192,7 +193,7 @@ function sceneNext({org,next}: Ctx){
   if(!src) return `${bgLayers(org.brand)}<div class="abs huge" style="left:0;right:0;top:470px;text-align:center">Sin próximo partido programado</div>`;
   return `${bgLayers(org.brand)}${logoBox(org,'left:80px;top:50px;width:300px;height:110px')}
   <div class="abs" style="left:0;right:0;top:60px;text-align:center">
-    <div class="ttl" style="justify-content:center">${esc(src.court)}${src.scheduledAt?' · '+esc(src.scheduledAt)+' hs':''}</div>
+    <div class="ttl" style="justify-content:center">${esc(src.court)}${schedLabel(src.scheduledAt)?' · '+esc(schedLabel(src.scheduledAt)):''}</div>
     <div class="huge" style="margin-top:10px">A continuación</div></div>
   ${card(players[0],120)}${card(players[1],480)}${card(players[2],1100)}${card(players[3],1460)}
   <div class="diamond"><span>VS</span></div>

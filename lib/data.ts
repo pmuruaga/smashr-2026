@@ -94,6 +94,13 @@ export async function updateScheduledMatch(m: Match, d: { event: string; court: 
   if (error) throw error;
   if (!data || !data.length) throw new Error('El partido ya empezó, no se puede editar.');
 }
+/** Archivar / desarchivar un partido finalizado: deja de aparecer en Finalizados y pasa a Archivados. */
+export async function setArchived(m: Match, on: boolean) {
+  const display = { ...m.display, archivedAt: on ? Date.now() : null };
+  const { data, error } = await sb().from('matches').update({ display }).eq('id', m.id).eq('status', 'finished').select('id');
+  if (error) throw error;
+  if (!data || !data.length) throw new Error('Solo se pueden archivar partidos finalizados.');
+}
 export async function deleteMatch(id: string) {
   const { error } = await sb().from('matches').delete().eq('id', id);
   if (error) throw error;
